@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Pie Exam</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                padding: 20px;
+            }
+
+            svg text {
+                font-size: 12px;
+            }
+
+            button {
+                margin: 10px 5px 20px 0;
+                padding: 6px 12px;
+            }
+            
+            table, tr, td {
+                border-collapse: collapse;
+                margin: 0 auto;
+                text-align: center;
+            }
+
+            .results {
+                border: 1px solid gray;
+                width: 50px;
+                padding: 2px;
+            }
+
+            .redResults {
+                border: 1px solid gray;
+                background-color: rgb(255, 180, 180);
+                width: 50px;
+                padding: 2px;
+            }
+
+            .blueResults {
+                border: 1px solid gray;
+                background-color: rgb(180, 180, 255);
+                width: 50px;
+                padding: 2px;
+            }
+
+            .orangeResults {
+                border: 1px solid gray;
+                background-color: rgb(255, 217, 180);
+                width: 50px;
+                padding: 2px;
+            }
+
+            .grayResults {
+                border: 1px solid gray;
+                background-color: rgb(225, 225, 225);
+                width: 50px;
+                padding: 2px;
+            }
+
+            .inputRow {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            .colorBox {
+                width: 10px;
+                height: 10px;
+                display: inline-block;
+            }
+
+            #redBox { background: red; }
+            #blueBox { background: blue; }
+
+            input {
+                width: 120px;
+                margin-right: 10px;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <table>
+            <tr>
+                <td>
+                    <h1>Pie Exam</h1>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <span>Do pie charts get a bad rap?</span>
+                    <br><br>
+                    <span id="promptBlurb">Put them to the test. Record the percentages<br>represented by the red and blue regions in each chart.</span>
+                    <span id="resultBlurb" style="background-color: rgb(255, 217, 180);"></span>
+                </td>
+            </tr>
+            <tr>
+                <td id="chartArea">
+                    <svg id="chart" width="300" height="300"></svg>
+                </td>
+            </tr>
+            <tr>
+                <td id="results"></td>
+            </tr>
+            <tr>
+                <td>
+                    <span id="chartNum"><br></span>
+                </td>
+            </tr>
+            <tr>
+                <td><br></td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="inputRow" id="redRow">
+                        <div id="redBox" class="colorBox"></div>
+                        <input id="redPercent">
+                    </div>
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+                    <div class="inputRow" id="blueRow">
+                        <div id="blueBox" class="colorBox"></div>
+                        <input id="bluePercent">
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <button id="next">Next</button>
+                </td>
+            </tr>
+        </table>
+
+        <script>
+            let chartM = 6;
+            let chartN = chartM;
+            let barResults = [];
+            let pieResults = [];
+
+            let examData, barResponse, pieResponse;
+            let barOrder, pieOrder, chartOrder;
+
+            const promptBlurb = document.getElementById("promptBlurb");
+            const resultBlurb = document.getElementById("resultBlurb");
+            const redPercent = document.getElementById("redPercent");
+            const bluePercent = document.getElementById("bluePercent");
+            const redInput = document.getElementById("redRow");
+            const blueInput = document.getElementById("blueRow");
+            const button = document.getElementById("next");
+            const svg = document.getElementById("chart");
+            const chartNum = document.getElementById("chartNum");
+            const allResults = document.getElementById("results");
+
+            const barGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const pieGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+            barGroup.setAttribute("transform", "translate(150, 150)");
+            pieGroup.setAttribute("transform", "translate(150, 150)");
+
+            svg.appendChild(barGroup);
+            svg.appendChild(pieGroup);
+
+            redPercent.addEventListener("input", function () {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                this.value = this.value.replace(/^0+/, '');
+
+                if (this.value !== '' && Number(this.value) > 100) {
+                    this.value = this.value.slice(0, this.value.length - 1);
+                }
+            });
+
+            bluePercent.addEventListener("input", function () {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                this.value = this.value.replace(/^0+/, '');
+
+                if (this.value !== '' && Number(this.value) > 100) {
+                    this.value = this.value.slice(0, this.value.length - 1);
+                }
+            });
+
+            let chartI = 0;
+            generateExamData();
+            loadChart(chartI, chartN, examData[chartOrder[chartI]]);
+
+            button.onclick = () => {
+                if(button.innerHTML != "Continue"){
+                    if(redPercent.value != "" && bluePercent.value != ""){
+                        if(chartI % 2 == 0){
+                            pieResponse[chartOrder[chartI]][0] = parseInt(redPercent.value),
+                            pieResponse[chartOrder[chartI]][1] = parseInt(bluePercent.value);
+                        }
+                        else{
+                            barResponse[chartOrder[chartI]][0] = parseInt(redPercent.value),
+                            barResponse[chartOrder[chartI]][1] = parseInt(bluePercent.value);
+                        }
+
+                        if(chartI >= chartM - 1){
+                            promptBlurb.innerHTML = "<br><br>";
+                            loadResults();
+                            drawScatter();
+                            button.innerHTML = "Continue";
+                            return;
+                        }
+                        
+                        chartI++;
+                        loadChart(chartI, chartN, examData[chartOrder[chartI]]);
+                    }
+                    else if(redPercent.value == ""){
+                        redPercent.focus();
+                    }
+                    else{
+                        bluePercent.focus()
+                    }
+                }
+                else{
+                    chartN = chartN + chartM;
+                    chartI = 0;
+                    generateExamData();
+                    button.innerHTML = "Next";
+                    
+                    loadChart(chartI, chartN, examData[chartOrder[chartI]]);
+                }
+            }
+
+            function generateExamData(){
+                examData = [];
+                barResponse = [];
+                pieResponse = [];
+
+                let total, n, max, value;
+
+                for(let i = 0; i < (chartM / 2); i++){
+                    examData.push([]);
+
+                    n  = Math.floor(Math.random() * 6) + 5;
+                    if(n % 2 == 1){
+                        n = n - 1
+                    }
+
+                    total = 100;
+
+                    for (let ii = 0; ii < n; ii++) {
+                        if (ii == n - 1){
+                            examData[i].push(total);
+                        }
+                        else{
+                            max = total - (n - ii - 1);
+                            value = Math.floor(Math.random() * max) + 1;
+                            examData[i].push(value);
+                            total = total - value;
+                        }
+                    }
+
+                    examData[i].sort((a, b) => b - a);
+
+                    while
+                    (
+                        examData[i].length > 5 ||
+                        (
+                            (
+                                examData[i][examData[i].length - 1] +
+                                examData[i][examData[i].length - 2] +
+                                examData[i][examData[i].length - 3]
+                            ) <= 4
+                        )
+                    ){
+                        examData[i].pop();
+                    }                    
+                }
+
+                barOrder = [];
+                pieOrder = [];
+                chartOrder = [];
+
+                for(let i = 0; i < chartM / 2; i++){
+                    barOrder.push(i);
+                    pieOrder.push(i);
+
+                    barResponse.push([50, 50]);
+                    pieResponse.push([50, 50]);
+                }
+
+                barOrder = fisherYates(barOrder);
+                pieOrder = fisherYates(pieOrder);
+
+                for(let i = 0; i < chartM / 2; i++){
+                    chartOrder.push(pieOrder[i]);
+                    chartOrder.push(barOrder[i]);
+                }
+            }
+
+            function loadChart(i, n, data){
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+                barGroup.innerHTML = "";
+                pieGroup.innerHTML = "";
+
+                let offsetX = 0;
+                let offsetY = 0;
+                if(chartI !== 0){
+                    offsetX = Math.floor(Math.random() * 41) - 20;
+                    offsetY = Math.floor(Math.random() * 41) - 20;
+                }
+
+                barGroup.setAttribute("transform", `translate(${150 + offsetX}, ${150 + offsetY})`);
+                pieGroup.setAttribute("transform", `translate(${150 + offsetX}, ${150 + offsetY})`);
+
+                svg.appendChild(barGroup);
+                svg.appendChild(pieGroup);
+
+                redPercent.value = "";
+                bluePercent.value = "";
+                redPercent.focus();
+
+                promptBlurb.style.display = "inline";
+                chartNum.style.display = "inline";
+                redInput.style.display = "inline";
+                blueInput.style.display = "inline";
+                button.style.display = "inline";
+                chartNum.style.display = "inline";
+                resultBlurb.style.display = "none";
+                allResults.style.display = "none";
+
+                if(chartI % 2 == 0){
+                    drawPie(data);
+                }
+                else{
+                    drawBar(data);
+                }
+
+                chartNum.innerHTML = (i + 1 + (chartN - chartM)).toString() + " / " + chartN.toString();
+            }
+
+            function loadResults(){
+                promptBlurb.style.display = "none";
+                chartNum.style.display = "none";
+                redInput.style.display = "none";
+                blueInput.style.display = "none";
+                resultBlurb.style.display = "inline";
+                allResults.style.display = "block";
+
+                let resultTable = "<span style=\"font-weight: bold;\">Target and Error Details</span><br><br><table>"
+                resultTable = resultTable + "<tr>";
+                
+                resultTable = resultTable + "<td>Series</td>";
+                resultTable = resultTable + "<td class=\"grayResults\">Target</td>";
+                resultTable = resultTable + "<td class=\"grayResults\">Bar</td>";
+                resultTable = resultTable + "<td class=\"grayResults\">Pie</td>";
+
+                resultTable = resultTable + "<td class=\"grayResults\">Target</td>";
+                resultTable = resultTable + "<td class=\"grayResults\">Bar</td>";
+                resultTable = resultTable + "<td class=\"grayResults\">Pie</td>";
+
+                resultTable = resultTable + "<td class=\"redResults\">Bar Error</td>";
+                resultTable = resultTable + "<td class=\"blueResults\">Bar Error</td>";
+                resultTable = resultTable + "<td class=\"redResults\">Pie Error</td>";
+                resultTable = resultTable + "<td class=\"blueResults\">Pie Error</td>";
+
+                let err = [];
+                let errStyle = [];
+                let maxErr = 0;
+
+                for(let i = 0; i < examData.length; i++){
+                    err.push([]);
+                    err[i].push(Math.abs(examData[i][0] - barResponse[i][0]));
+                    err[i].push(Math.abs(examData[i][1] - barResponse[i][1]));
+                    err[i].push(Math.abs(examData[i][0] - pieResponse[i][0]));
+                    err[i].push(Math.abs(examData[i][1] - pieResponse[i][1]));
+
+                    barResults.push([examData[i][0], err[i][0]]);
+                    barResults.push([examData[i][1], err[i][1]]);
+                    pieResults.push([examData[i][0], err[i][2]]);
+                    pieResults.push([examData[i][1], err[i][3]]);
+
+                    errStyle.push([]);
+
+                    for(let ii = 0; ii < 4; ii++){
+                        maxErr = Math.max(err[i][ii], maxErr);
+                        errStyle[i].push("class=\"results\"");
+                    }
+                }
+
+                for(let i = 0; i < err.length; i++){
+                    for(let ii = 0; ii < 4; ii++){
+                        if(err[i][ii] == maxErr){
+                            errStyle[i][ii] = "class=\"orangeResults\""
+                        }
+                    }
+                }
+
+                for(let i = 0; i < examData.length; i++){
+                    resultTable = resultTable + "<tr>";
+                    
+                    resultTable = resultTable + "<td class=\"grayResults\">" + (i + 1 + (chartN - chartM)).toString() + "</td>";
+                    resultTable = resultTable + "<td class=\"redResults\">" + examData[i][0].toString() + "</td>";
+                    resultTable = resultTable + "<td class=\"redResults\">" + barResponse[i][0].toString() + "</td>";
+                    resultTable = resultTable + "<td class=\"redResults\">" + pieResponse[i][0].toString() + "</td>";
+
+                    resultTable = resultTable + "<td class=\"blueResults\">" + examData[i][1].toString() + "</td>";
+                    resultTable = resultTable + "<td class=\"blueResults\">" + barResponse[i][1].toString() + "</td>";
+                    resultTable = resultTable + "<td class=\"blueResults\">" + pieResponse[i][1].toString() + "</td>";
+
+                    for(let ii = 0; ii < 4; ii++){
+                        resultTable = resultTable + "<td " + errStyle[i][ii] + ">" + err[i][ii].toString() + "</td>";
+                    }
+                }
+
+                resultTable = resultTable + "</table>"
+
+                let sum = [0, 0];
+                let mean = [0, 0];
+                let varianceSum = [0, 0];
+                let stdev = [0, 0];
+
+                for(let i = 0; i < barResults.length; i++){
+                    sum[0] = sum[0] + barResults[i][1];
+                }
+
+                mean[0] = sum[0] / barResults.length;
+
+                for (let i = 0; i < barResults.length; i++) {
+                    varianceSum[0] = varianceSum[0] + Math.pow(barResults[i][1] - mean[0], 2);
+                }
+
+                stdev[0] = Math.sqrt(varianceSum[0] / barResults.length);
+
+                for(let i = 0; i < pieResults.length; i++){
+                    sum[1] = sum[1] + pieResults[i][1];
+                }
+
+                mean[1] = sum[1] / pieResults.length;
+
+                for (let i = 0; i < pieResults.length; i++) {
+                    varianceSum[1] = varianceSum[1] + Math.pow(pieResults[i][1] - mean[1], 2);
+                }
+
+                stdev[1] = Math.sqrt(varianceSum[1] / pieResults.length);
+
+
+                let meanStyle = ["class=\"results\"", "class=\"results\""];
+                let stdevStyle = ["class=\"results\"", "class=\"results\""];
+
+                if(mean[0] == mean[1]){
+                    resultBlurb.innerHTML = "Your average pie chart error is EQUAL<br>to your average bar chart error.";
+                    meanStyle[0] = "class=\"orangeResults\"";
+                    meanStyle[1] = "class=\"orangeResults\"";
+                }
+                else if(mean[0] > mean[1]){
+                    resultBlurb.innerHTML = "Your average pie chart error is " + (mean[0] - mean[1]).toFixed(1) + " percentage points LESS<br>than your average bar chart error.";
+                    meanStyle[0] = "class=\"orangeResults\"";
+                }
+                else{
+                    resultBlurb.innerHTML = "Your average pie chart error is " + (mean[1] - mean[0]).toFixed(1) + " percentage points MORE<br>than your average bar chart error.";
+                    meanStyle[1] = "class=\"orangeResults\"";
+                }
+
+                if(stdev[0] >= stdev[1]){
+                    stdevStyle[0] = "class=\"orangeResults\""
+                }
+
+                if(stdev[1] >= stdev[0]){
+                    stdevStyle[1] = "class=\"orangeResults\""
+                }
+
+                let resultSum;
+
+                resultSum = "<br><span style=\"font-weight: bold;\">Total Error Summary</span><br><br><table>";
+                resultSum = resultSum + "<tr>"
+                resultSum = resultSum + "<td>N: " + barResults.length.toString() + "</td>";
+                resultSum = resultSum + "<td class=\"grayResults\">Bar</td><td class=\"grayResults\">Pie</td>";
+                resultSum = resultSum + "</tr>";
+
+                resultSum = resultSum + "<tr>";
+                resultSum = resultSum + "<td class=\"grayResults\">Error Mean</td>"
+                resultSum = resultSum + "<td " + meanStyle[0] + ">" + mean[0].toFixed(1) + "</td>";
+                resultSum = resultSum + "<td " + meanStyle[1] + ">" + mean[1].toFixed(1) + "</td>";
+                resultSum = resultSum + "</tr>";
+
+                resultSum = resultSum + "<tr>";
+                resultSum = resultSum + "<td class=\"grayResults\">Error Stdev</td>"
+                resultSum = resultSum + "<td " + stdevStyle[0] + ">" + stdev[0].toFixed(1) + "</td>";
+                resultSum = resultSum + "<td " + stdevStyle[1] + ">" + stdev[1].toFixed(1) + "</td>";
+                resultSum = resultSum + "</tr>";
+                resultSum = resultSum + "</table></br>";
+
+                allResults.innerHTML = resultSum + resultTable;
+            }
+
+            function drawBar(data){
+                const barW = 80;
+                const barH = 200;
+
+                let total = 0;
+
+                let colors = [];
+                colors.push("rgb(255, 000, 000)");
+                colors.push("rgb(000, 000, 255)");
+                colors.push("rgb(255, 128, 000)");
+
+                for(let i = 0; i < data.length; i++){
+                    total = total + data[i];
+
+                    if(i > 2){
+                        if(i % 2 == 0){
+                            colors.push("rgba(200, 200, 200)");
+                        }
+                        else{
+                            colors.push("rgba(100, 100, 100)");
+                        }
+                    }
+                }
+
+                let holdY = barH * 0.5;
+
+                for(let i = 0; i < data.length; i++){
+                    const barHeight = (data[i] / total) * barH;
+                    const y = holdY - barHeight;
+
+                    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    rect.setAttribute("x", barW * -0.5);
+                    rect.setAttribute("y", y);
+                    rect.setAttribute("width", barW);
+                    rect.setAttribute("height", barHeight);
+                    rect.setAttribute("fill", colors[i]);
+
+                    barGroup.appendChild(rect);
+                    holdY = y;
+                };
+            }
+
+            function drawPie(data){
+                const pieR = 100;
+
+                let total = 0;
+
+                let colors = [];
+
+                colors.push("rgb(255, 000, 000)");
+                colors.push("rgb(000, 000, 255)");
+                colors.push("rgb(255, 128, 000)");
+
+                for(let i = 0; i < data.length; i++){
+                    total = total + data[i];
+
+                    if(i > 2){
+                        if(i % 2 == 0){
+                            colors.push("rgba(200, 200, 200)");
+                        }
+                        else{
+                            colors.push("rgba(100, 100, 100)");
+                        }
+                    }
+                }
+
+                let holdA = -Math.PI / 2;
+                
+                for(let i = 0; i < data.length; i++){
+                    const sliceA = (data[i] / total) * Math.PI * 2;
+
+                    const x1 = Math.cos(holdA) * pieR;
+                    const y1 = Math.sin(holdA) * pieR;
+                    const x2 = Math.cos(holdA + sliceA) * pieR;
+                    const y2 = Math.sin(holdA + sliceA) * pieR;
+
+                    const largeArc = sliceA > Math.PI ? 1 : 0;
+
+                    const pathData = `
+                        M 0 0
+                        L ${x1} ${y1}
+                        A ${pieR} ${pieR} 0 ${largeArc} 1 ${x2} ${y2}
+                        Z
+                    `;
+
+                    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    path.setAttribute("d", pathData);
+                    path.setAttribute("fill", colors[i]);
+
+                    pieGroup.appendChild(path);
+
+                    holdA += sliceA;
+                };
+            }
+
+            function drawScatter() {
+                if (barGroup.parentNode) svg.removeChild(barGroup);
+                if (pieGroup.parentNode) svg.removeChild(pieGroup);
+
+                let oldScatter = document.getElementById("scatterGroup");
+                if (oldScatter) svg.removeChild(oldScatter);
+
+                const scatterGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                scatterGroup.setAttribute("id", "scatterGroup");
+                svg.appendChild(scatterGroup);
+
+                const barData = barResults;
+                const pieData = pieResults;
+
+                const xMin = 0;
+                const xMax = 100;
+                const allY = barData.concat(pieData).map(d => d[1]);
+                const yMax = Math.max(...allY, 1);
+
+                const width = svg.clientWidth;
+                const height = svg.clientHeight;
+                const padding = 50;
+
+                const xLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                xLine.setAttribute("x1", padding);
+                xLine.setAttribute("y1", height - padding);
+                xLine.setAttribute("x2", width - padding);
+                xLine.setAttribute("y2", height - padding);
+                xLine.setAttribute("stroke", "black");
+                scatterGroup.appendChild(xLine);
+
+                const yLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                yLine.setAttribute("x1", padding);
+                yLine.setAttribute("y1", padding);
+                yLine.setAttribute("x2", padding);
+                yLine.setAttribute("y2", height - padding);
+                yLine.setAttribute("stroke", "black");
+                scatterGroup.appendChild(yLine);
+
+                function scaleX(x) {
+                    return padding + ((x - xMin) / (xMax - xMin)) * (width - 2 * padding);
+                }
+                function scaleY(y) {
+                    return height - padding - (y / yMax) * (height - 2 * padding);
+                }
+
+                [0, 25, 50, 75, 100].forEach(val => {
+                    const x = scaleX(val);
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("x", x);
+                    text.setAttribute("y", height - padding + 20);
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("font-size", "12px");
+                    text.textContent = val.toString();
+                    scatterGroup.appendChild(text);
+
+                    const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    tick.setAttribute("x1", x);
+                    tick.setAttribute("y1", height - padding);
+                    tick.setAttribute("x2", x);
+                    tick.setAttribute("y2", height - padding + 5);
+                    tick.setAttribute("stroke", "black");
+                    scatterGroup.appendChild(tick);
+                });
+
+                [0, yMax / 2, yMax].forEach(val => {
+                    const y = scaleY(val);
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("x", padding - 10);
+                    text.setAttribute("y", y + 4);
+                    text.setAttribute("text-anchor", "end");
+                    text.setAttribute("font-size", "12px");
+                    text.textContent = Math.round(val).toString();
+                    scatterGroup.appendChild(text);
+
+                    const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    tick.setAttribute("x1", padding - 5);
+                    tick.setAttribute("y1", y);
+                    tick.setAttribute("x2", padding);
+                    tick.setAttribute("y2", y);
+                    tick.setAttribute("stroke", "black");
+                    scatterGroup.appendChild(tick);
+                });
+
+                const xTitle = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                xTitle.setAttribute("x", width / 2);
+                xTitle.setAttribute("y", height - 10);
+                xTitle.setAttribute("text-anchor", "middle");
+                xTitle.setAttribute("font-size", "14px");
+                xTitle.setAttribute("font-weight", "bold");
+                xTitle.textContent = "Target";
+                scatterGroup.appendChild(xTitle);
+
+                const yTitle = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                yTitle.setAttribute("x", -height / 2);
+                yTitle.setAttribute("y", 15);
+                yTitle.setAttribute("transform", "rotate(-90)");
+                yTitle.setAttribute("text-anchor", "middle");
+                yTitle.setAttribute("font-size", "14px");
+                yTitle.setAttribute("font-weight", "bold");
+                yTitle.textContent = "Error";
+                scatterGroup.appendChild(yTitle);
+
+                const chartTitle = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                chartTitle.setAttribute("x", width / 2);
+                chartTitle.setAttribute("y", 25);
+                chartTitle.setAttribute("text-anchor", "middle");
+                chartTitle.setAttribute("font-size", "18px");
+                chartTitle.setAttribute("font-weight", "bold");
+                chartTitle.textContent = "Error vs Target by Chart Type";
+                scatterGroup.appendChild(chartTitle);
+
+                const size = 10;
+
+                barData.forEach(d => {
+                    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    rect.setAttribute("x", scaleX(d[0]) - size / 2);
+                    rect.setAttribute("y", scaleY(d[1]) - size / 2);
+                    rect.setAttribute("width", size);
+                    rect.setAttribute("height", size);
+                    rect.setAttribute("fill", "none");
+                    rect.setAttribute("stroke", "black");
+                    rect.setAttribute("stroke-width", "1.5");
+                    scatterGroup.appendChild(rect);
+                });
+
+                pieData.forEach(d => {
+                    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    circle.setAttribute("cx", scaleX(d[0]));
+                    circle.setAttribute("cy", scaleY(d[1]));
+                    circle.setAttribute("r", size / 2);
+                    circle.setAttribute("fill", "rgb(255, 128, 0)");
+                    scatterGroup.appendChild(circle);
+                });
+
+                const legendX = width - padding + 20;
+                const legendY = padding;
+                const legendSpacing = 20;
+
+                const barLegend = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                barLegend.setAttribute("x", legendX - size / 2);
+                barLegend.setAttribute("y", legendY - size / 2);
+                barLegend.setAttribute("width", size);
+                barLegend.setAttribute("height", size);
+                barLegend.setAttribute("fill", "none");
+                barLegend.setAttribute("stroke", "black");
+                barLegend.setAttribute("stroke-width", "1.5");
+                scatterGroup.appendChild(barLegend);
+
+                const barText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                barText.setAttribute("x", legendX + size);
+                barText.setAttribute("y", legendY + 4);
+                barText.setAttribute("font-size", "12px");
+                barText.textContent = "Bar";
+                scatterGroup.appendChild(barText);
+
+                // Pie legend (filled rgb(255, 128, 0) circle)
+                const pieLegend = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                pieLegend.setAttribute("cx", legendX);
+                pieLegend.setAttribute("cy", legendY + legendSpacing);
+                pieLegend.setAttribute("r", size / 2);
+                pieLegend.setAttribute("fill", "rgb(255, 128, 0)");
+                scatterGroup.appendChild(pieLegend);
+
+                const pieText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                pieText.setAttribute("x", legendX + size);
+                pieText.setAttribute("y", legendY + legendSpacing + 4);
+                pieText.setAttribute("font-size", "12px");
+                pieText.textContent = "Pie";
+                scatterGroup.appendChild(pieText);
+            }
+
+
+            function fisherYates(arr) {
+                const a = arr.slice();
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            }
+
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    const focusable = [...document.querySelectorAll(
+                        'input, button, [tabindex]:not([tabindex="-1"])'
+                    )];
+
+                    const active = document.activeElement;
+                    const index = focusable.indexOf(active);
+
+                    if (index > -1) {
+                        e.preventDefault();
+
+                        if (active.tagName.toLowerCase() === "button") {
+                            active.click();
+                            return;
+                        }
+
+                        const next = focusable[index + 1];
+                        if (next) next.focus();
+                    }
+                }
+            });
+        </script>
+    </body>
+</html>
